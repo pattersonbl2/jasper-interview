@@ -18,12 +18,13 @@ HELM ?= helm
 KUBECTL ?= kubectl
 TIMEOUT ?= 5m
 
-# Build repeated -f flags for values files
-ifeq ($(strip $(EXTRA_VALUES)),)
-	VALUES_FILES := -f $(BASE_VALUES) -f $(ENV_VALUES)
-else
-	VALUES_FILES := -f $(BASE_VALUES) -f $(ENV_VALUES) $(foreach v,$(EXTRA_VALUES),-f $(v))
-endif
+# Build -f flags only for values files that exist (base, env-specific, plus any EXTRA_VALUES)
+VALUES_SOURCES := $(BASE_VALUES) $(ENV_VALUES) $(EXTRA_VALUES)
+VALUES_FILES := $(foreach f,$(VALUES_SOURCES),$(if $(wildcard $(f)),-f $(f),))
+
+.PHONY: _show_values
+_show_values:
+	@echo "Using values files: $(VALUES_FILES)"
 
 .PHONY: all deploy ns dry-run
 
@@ -42,11 +43,19 @@ ns:
 	if [ "$$(kubectl get ns $(NAMESPACE) -o jsonpath='{.status.phase}')" != "Active" ]; then \
 		echo "Namespace $(NAMESPACE) not Active after timeout"; exit 1; \
 	fi
+	ifeq ($(ENV),prod)
+	DEPLOY_PREREQS := ns dry-run
+	else
+	DEPLOY_PREREQS := ns
+	endif
 
-deploy: ns
-	@echo "Helm upgrade --install $(RELEASE) -> $(NAMESPACE) using $(VALUES_FILES)"
-	@$(HELM) upgrade --install $(RELEASE) $(CHART) -n $(NAMESPACE) --create-namespace $(VALUES_FILES) --atomic --wait --timeout $(TIMEOUT)
+deploy: $(DEPLOY_PREREQS)
+		@echo "Helm upgrade --install $(RELEASE) -> $(NAMESPACE) using $(VALUES_FILES)"
+		@$(HELM) upgrade --install $(RELEASE) $(CHART) -n $(NAMESPACE) --create-namespace $(VALUES_FILES) --atomic --wait --timeout $(TIMEOUT)
 
 dry-run:
 	@echo "Helm dry-run for $(RELEASE) in $(NAMESPACE)"
 	@$(HELM) upgrade --install $(RELEASE) $(CHART) -n $(NAMESPACE) $(VALUES_FILES) --dry-run
+uninstall:
+	@echo "Helm uninstall $(RELEASE) from $(NAMESPACE)"
+	@$(HELM) uninstall $(RELEASE) -n $(NAMESPACE)

@@ -17,6 +17,10 @@ spec:
         {{- include "satellite.labels" . | nindent 8 }}
         app: {{ include "satellite.fullname" . }}{{- if .Values.environment }}-{{ .Values.environment | trim }}{{- end }}
     spec:
+      {{- with .Values.securityContext.pod }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: {{ include "satellite.fullname" . }}-{{ .Values.environment | default "default" | trim }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -38,5 +42,9 @@ spec:
           {{- end }}
           {{- with .Values.resources }}
           resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.securityContext.container }}
+          securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
