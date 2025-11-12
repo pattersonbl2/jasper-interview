@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Values.cronJob.name }}{{- if .Values.environment }}-{{ .Values.environment | trim }}{{- end }}
+  labels:
+    {{- include "satellite.labels" . | nindent 4 }}
+    environment: {{ .Values.environment | default "" | trim }}
+spec:
+  schedule: "{{ .Values.cronJob.schedule }}"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: {{ .Values.environment | default "default" | trim }}-status-checker
+              image: curlimages/curl:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                 - /bin/sh
+                 - -c
+                 - |
+                    response_body=$(curl -s "{{ .Values.cronJob.targetUrl }}")
+                    echo "$response_body"
+          restartPolicy: OnFailure

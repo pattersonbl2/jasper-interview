@@ -1,0 +1,72 @@
+# Default values for satellite
+nameOverride: "satellite"
+fullnameOverride: "satellite"
+replicaCount: 1
+
+image:
+  repository: satellite-server
+  tag: "arm64"
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 8080
+  targetPort: 8080
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: satellite.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+resources:
+  limits:
+    cpu: 100m
+    memory: 128Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+livenessProbe:
+  httpGet:
+    path: /
+    port: 8080
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: 8080
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+
+configMap:
+  enabled: true
+  name: ""
+  data:
+    LOG_LEVEL: "info"
+    SATELLITE_NAME: "hubble"
+    SATELLITE_DESTINATION: "america"
+    HOSTNAME: "localhost"
+
+cronJob:
+  enabled: false
+  name: cronjob
+  schedule: "*/2 * * * *"

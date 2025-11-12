@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "satellite.fullname" . }}{{- if .Values.environment }}-{{ .Values.environment | trim }}{{- end }}
+  labels:
+    {{- include "satellite.labels" . | nindent 4 }}
+    environment: {{ .Values.environment | default "" | trim }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.targetPort | default .Values.service.port }}
+      nodePort: {{ .Values.service.nodePort | default nil }}
+      protocol: TCP
+  selector:
+    {{- include "satellite.selectorLabels" . | nindent 4 }}
+    app: {{ include "satellite.fullname" . }}{{- if .Values.environment }}-{{ .Values.environment | trim }}{{- end }}

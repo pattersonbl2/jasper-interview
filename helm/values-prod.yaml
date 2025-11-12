@@ -1,0 +1,14 @@
+environment: prod
+
+ingress:
+  enabled: true
+  hosts:
+    - host: prod.satellite.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+cronJob:
+  enabled: true
+  name: prod-cronjob
+  targetUrl: "http://satellite-prod.satellite-prod.svc.cluster.local/satellite/status"

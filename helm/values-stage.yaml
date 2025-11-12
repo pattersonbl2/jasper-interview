@@ -1,0 +1,15 @@
+environment: stage
+
+ingress:
+  enabled: true
+  hosts:
+    - host: stage.satellite.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+
+cronJob:
+  enabled: true
+  name: stage-cronjob
+  targetUrl: "http://10.244.0.169:8080/satellite/status"
