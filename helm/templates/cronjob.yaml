@@ -11,14 +11,26 @@ spec:
     spec:
       template:
         spec:
+          {{- with .Values.securityContext.pod }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           containers:
             - name: {{ .Values.environment | default "default" | trim }}-status-checker
               image: curlimages/curl:latest
               imagePullPolicy: IfNotPresent
               command:
-                 - /bin/sh
-                 - -c
-                 - |
-                    response_body=$(curl -s "{{ .Values.cronJob.targetUrl }}")
-                    echo "$response_body"
+                - /bin/sh
+                - -c
+                - |
+                  response_body=$(curl -s "{{ .Values.cronJob.targetUrl | default "" }}")
+                  echo "$response_body"
+                  count_non_operational=$(echo "$response_body" | sed 's/[][]//g' | sed 's/"//g' | awk -v RS=',' '{gsub(/^[ \t]+|[ \t]+$/,""); if ($0 != "Operational") c++} END {print c+0}')
+                  if [ "$count_non_operational" -gt 2 ]; then
+                    echo "Status check failed: $count_non_operational non-Operational items"
+                    exit 1
+                  else
+                    echo "Status check passed: $count_non_operational non-Operational items"
+                    exit 0
+                  fi
           restartPolicy: OnFailure

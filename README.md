@@ -7,7 +7,8 @@ Quick guide to build the project image, run it locally with Docker, and deploy t
 - Docker (local build & run)
 - Minikube (local Kubernetes cluster)
 - kubectl (cluster interaction)
-- Helm v3+
+- Helm v3+'
+- Make
 
 ## Local Docker run (summary)
 - Follow Readme steps here to download image. [here](https://github.com/gojasper/devops-takehome-public)
